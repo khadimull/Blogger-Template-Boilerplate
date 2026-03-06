@@ -1,140 +1,108 @@
-<?xml version="1.0" encoding="UTF-8" ?>
+<?xml version='1.0' encoding='UTF-8'?>
 <!DOCTYPE html>
 <html b:css='false' b:defaultwidgetversion='2' b:js='true' b:layoutsVersion='3' b:responsive='true' b:templateVersion='1.0.0' expr:dir='data:blog.languageDirection' lang='en' xmlns='http://www.w3.org/1999/xhtml' xmlns:b='http://www.google.com/2005/gml/b' xmlns:data='http://www.google.com/2005/gml/data' xmlns:expr='http://www.google.com/2005/gml/expr'>
   <head>
-    <meta charset='UTF-8' />
-    <meta content='width=device-width, initial-scale=1.0' name='viewport' />
-    <title>
-      <data:blog.pageTitle/>
-    </title>
-    <b:include name='theme-head' />
-    <b:if cond='!data:view.isLayoutMode'>
-      <b:skin version='1.0.0'><![CDATA[
-        body {
-          font-family: Arial, sans-serif;
-          max-width: 600px;
-          margin: 50px auto;
-          padding: 0 12px;
-        }
+    <meta charset='UTF-8'/>
+    <meta content='width=device-width, initial-scale=1.0' name='viewport'/>
+    <title>Chat with API</title>
 
-        #chat {
-          border: 1px solid #ccc;
-          padding: 10px;
-          height: 400px;
-          overflow-y: auto;
-          margin-bottom: 10px;
-          background: #fff;
-        }
+    <b:skin version='1.0.0'><![CDATA[
+      body {
+        font-family: Arial, sans-serif;
+        max-width: 600px;
+        margin: 50px auto;
+      }
 
-        .message {
-          margin: 5px 0;
-        }
+      #chat {
+        border: 1px solid #ccc;
+        padding: 10px;
+        height: 400px;
+        overflow-y: scroll;
+        margin-bottom: 10px;
+      }
 
-        .user {
-          color: blue;
-        }
+      .message {
+        margin: 5px 0;
+      }
 
-        .bot {
-          color: green;
-        }
+      .user {
+        color: blue;
+      }
 
-        #inputArea {
-          display: flex;
-          gap: 8px;
-        }
+      .bot {
+        color: green;
+      }
 
-        #prompt {
-          flex: 1;
-          padding: 5px;
-          font-size: 1em;
-        }
+      #inputArea {
+        display: flex;
+      }
 
-        #send {
-          padding: 5px 10px;
-          font-size: 1em;
-          cursor: pointer;
-        }
-      ]]></b:skin>
-    </b:if>
+      #prompt {
+        flex: 1;
+        padding: 5px;
+        font-size: 1em;
+      }
 
-    <b:if cond='data:view.isLayoutMode'>
-      <b:template-skin><![CDATA[
-        body {
-          font-family: Arial, sans-serif;
-        }
-      ]]></b:template-skin>
-    </b:if>
-
-    <b:defaultmarkups>
-      <b:defaultmarkup type='Common'>
-        <b:includable id='theme-head'>
-          <meta expr:content='&quot;text/html; charset=&quot; + data:blog.encoding' http-equiv='Content-Type' />
-          <meta content='blogger' name='generator' />
-          <link expr:href='data:blog.blogspotFaviconUrl' rel='icon' type='image/x-icon' />
-          <link expr:href='data:view.url.canonical' rel='canonical' />
-          <meta expr:content='data:view.description.escaped' name='description' />
-        </b:includable>
-      </b:defaultmarkup>
-    </b:defaultmarkups>
+      #send {
+        padding: 5px 10px;
+        font-size: 1em;
+      }
+    ]]></b:skin>
   </head>
 
   <body>
-    <b:if cond='data:view.isLayoutMode'>
-      <b:section id='main' showaddelement='yes'/>
-    <b:else/>
-      <h2>Chat with API</h2>
-      <div id='chat'></div>
+    <h2>Chat with API</h2>
+    <div id='chat'></div>
 
-      <div id='inputArea'>
-        <input id='prompt' placeholder='Type your message...' type='text' />
-        <button id='send'>Send</button>
-      </div>
+    <div id='inputArea'>
+      <input id='prompt' placeholder='Type your message...' type='text'/>
+      <button id='send' type='button'>Send</button>
+    </div>
 
-      <script><![CDATA[
-        const chatDiv = document.getElementById('chat');
-        const promptInput = document.getElementById('prompt');
-        const sendBtn = document.getElementById('send');
+    <script><![CDATA[
+      const chatDiv = document.getElementById('chat');
+      const promptInput = document.getElementById('prompt');
+      const sendBtn = document.getElementById('send');
 
-        const API_URL = 'https://autonomousai-uxnb.onrender.com/run';
+      const API_URL = 'https://autonomousai-uxnb.onrender.com/run';
 
-        function appendMessage(text, sender) {
-          const msgDiv = document.createElement('div');
-          msgDiv.classList.add('message', sender);
-          msgDiv.textContent = text;
-          chatDiv.appendChild(msgDiv);
-          chatDiv.scrollTop = chatDiv.scrollHeight;
+      function appendMessage(text, sender) {
+        const msgDiv = document.createElement('div');
+        msgDiv.classList.add('message', sender);
+        msgDiv.textContent = text;
+        chatDiv.appendChild(msgDiv);
+        chatDiv.scrollTop = chatDiv.scrollHeight;
+      }
+
+      async function sendMessage() {
+        const prompt = promptInput.value.trim();
+        if (!prompt) return;
+
+        appendMessage(prompt, 'user');
+        promptInput.value = '';
+
+        try {
+          const res = await fetch(API_URL, {
+            method: 'POST',
+            headers: {
+              Accept: 'application/json',
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ prompt })
+          });
+
+          const data = await res.json();
+          appendMessage(data.response || 'No response', 'bot');
+        } catch (err) {
+          appendMessage('Error connecting to API', 'bot');
+          console.error(err);
         }
+      }
 
-        async function sendMessage() {
-          const prompt = promptInput.value.trim();
-          if (!prompt) return;
-
-          appendMessage(prompt, 'user');
-          promptInput.value = '';
-
-          try {
-            const res = await fetch(API_URL, {
-              method: 'POST',
-              headers: {
-                Accept: 'application/json',
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify({ prompt })
-            });
-
-            const data = await res.json();
-            appendMessage(data.response || 'No response', 'bot');
-          } catch (err) {
-            appendMessage('Error connecting to API', 'bot');
-            console.error(err);
-          }
-        }
-
-        sendBtn.addEventListener('click', sendMessage);
-        promptInput.addEventListener('keypress', function(e) {
-          if (e.key === 'Enter') sendMessage();
-        });
-      ]]></script>
-    </b:if>
+      sendBtn.addEventListener('click', sendMessage);
+      promptInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') sendMessage();
+      });
+    ]]></script>
   </body>
 </html>
